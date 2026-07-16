@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Pipeline — MarketPulse{% endblock %}
+{% block content %}
+
+<section class="hero" style="padding-bottom:20px;">
+  <div class="wrap">
+    <div class="eyebrow">Stage 01–02</div>
+    <h1>Collection &amp; Engineering</h1>
+    <p class="lede">The raw export is messy on purpose — this is what real market data
+      feeds look like. Here's exactly what the ETL pipeline does to it.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>01 · Data Collection</h2>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Source</h3>
+        <p>A single CSV export, <span class="mono">Stock_Market_Dataset.csv</span>,
+          containing 1,243 trading days (04 Feb 2019 → 02 Feb 2024) across 19 assets:
+          6 major indices/equities, 4 commodities, 2 crypto assets and 7 large-cap stocks.</p>
+      </div>
+      <div class="card">
+        <h3>Known quirks in the raw file</h3>
+        <ul class="check-list">
+          <li>Numbers over 1,000 stored as text with thousand-separators, e.g. "43,194.70"</li>
+          <li>Dates in DD-MM-YYYY format, newest row first</li>
+          <li>Volume missing on ~49% of days for Platinum, smaller gaps elsewhere</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section-alt">
+  <div class="wrap">
+    <h2>02 · ETL Pipeline</h2>
+    <p class="lede">Extract → Transform → Load, run by <span class="mono">etl/etl_pipeline.py</span>.</p>
+    <div class="grid-3" style="margin-top:28px;">
+      <div class="card">
+        <div class="tag">EXTRACT</div>
+        <h3 style="margin-top:12px;">Read as-is</h3>
+        <p>Load the raw CSV and drop the stray index column pandas doesn't need.</p>
+      </div>
+      <div class="card">
+        <div class="tag">TRANSFORM</div>
+        <h3 style="margin-top:12px;">Clean &amp; reshape</h3>
+        <p>Strip commas and coerce to float · parse dates with <span class="mono">dayfirst=True</span> ·
+          sort oldest→newest · forward/back-fill volume gaps · derive Year / Month / DayOfWeek.</p>
+      </div>
+      <div class="card">
+        <div class="tag">LOAD</div>
+        <h3 style="margin-top:12px;">Write outputs</h3>
+        <p><span class="mono">data/processed/cleaned_stock_data.csv</span> (analysis-ready) and
+          <span class="mono">featured_stock_data.csv</span> (+ML features).</p>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top: 24px;">
+      <h3>Feature engineering (per predicted asset)</h3>
+      <ul class="check-list">
+        <li><span class="mono">lag1 / lag2 / lag3</span> — price on the previous 1–3 trading days</li>
+        <li><span class="mono">ma5 / ma10 / ma20</span> — 5, 10 and 20-day moving averages</li>
+        <li><span class="mono">volatility5</span> — 5-day rolling standard deviation</li>
+        <li><span class="mono">return1</span> — 1-day percentage return</li>
+        <li><span class="mono">target_next</span> — next day's closing price (what the model learns to predict)</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Before → After</h2>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Raw row (as exported)</h3>
+        <p class="mono" style="font-size:12px; word-break:break-all;">
+          Date: 02-02-2024<br>
+          Bitcoin_Price: "43,194.70" &nbsp;(text)<br>
+          Platinum_Vol.: NaN
+        </p>
+      </div>
+      <div class="card">
+        <h3>Cleaned row</h3>
+        <p class="mono" style="font-size:12px; word-break:break-all;">
+          Date: 2024-02-02 &nbsp;(datetime64)<br>
+          Bitcoin_Price: 43194.70 &nbsp;(float)<br>
+          Platinum_Vol.: 10580.0 &nbsp;(filled)
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

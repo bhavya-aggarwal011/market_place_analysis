@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Predict — MarketPulse{% endblock %}
+{% block content %}
+
+<section class="hero" style="padding-bottom:10px;">
+  <div class="wrap">
+    <div class="eyebrow">Stage 04</div>
+    <h1>Predictive model</h1>
+    <p class="lede">Each asset has its own regressor, trained on lag and rolling-window
+      features and validated on a held-out, chronologically-later slice of data
+      (never shuffled — that would leak the future into training).</p>
+  </div>
+</section>
+
+<section style="padding-top:0;">
+  <div class="wrap">
+    <div class="predict-panel">
+      <div class="card">
+        <h3>Run a prediction</h3>
+        <p style="font-size:14px;">Choose an asset. The model reads its latest engineered
+          features (lags, moving averages, volatility) and predicts the next trading day's close.</p>
+        <select id="targetSelect" style="width:100%; margin-top:14px;">
+          {% for t in targets %}
+            <option value="{{ t }}">{{ labels[t] }}</option>
+          {% endfor %}
+        </select>
+        <button class="btn btn-primary" id="predictBtn" style="width:100%; margin-top:14px; justify-content:center;">Predict next close →</button>
+        <p class="disclaimer">Educational project output — statistical estimate from historical
+          patterns, not financial advice. Markets are influenced by far more than past prices.</p>
+      </div>
+
+      <div class="card result-hero" id="resultCard">
+        <div class="tag" id="asOfTag">as of —</div>
+        <h2 style="margin-top:14px;" id="assetLabel">Select an asset</h2>
+        <div class="predicted mono" id="predictedPrice">—</div>
+        <div style="margin-top:10px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <span class="badge badge-neutral" id="signalBadge">—</span>
+          <span class="mono" id="deltaText" style="font-size:14px; color:#8792a6;">Δ vs latest close: —</span>
+        </div>
+
+        <div class="stat-row" style="margin-top:26px;">
+          <div class="stat-card"><div class="label">Current price</div><div class="value mono" id="currentPrice">—</div></div>
+          <div class="stat-card"><div class="label">95% range</div><div class="value mono" id="confRange" style="font-size:1.05rem;">—</div></div>
+          <div class="stat-card"><div class="label">Model used</div><div class="value mono" id="modelUsed" style="font-size:1.05rem;">—</div></div>
+          <div class="stat-card"><div class="label">Test R²</div><div class="value mono" id="r2Val">—</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section-alt">
+  <div class="wrap">
+    <div class="eyebrow">Model evaluation</div>
+    <h2>Performance across assets</h2>
+    <p class="lede">Metrics computed on a chronological hold-out set (the most recent ~15% of trading days), never seen during training.</p>
+    <div class="card" style="margin-top:24px; overflow-x:auto;">
+      <table class="metrics-table">
+        <thead>
+          <tr><th>Asset</th><th>Best model</th><th>RMSE</th><th>MAE</th><th>MAPE</th><th>R²</th></tr>
+        </thead>
+        <tbody>
+          {% for asset, m in metrics.items() %}
+          <tr>
+            <td>{{ labels[asset] }}</td>
+            <td class="mono">{{ m.model }}</td>
+            <td class="mono">{{ m.rmse }}</td>
+            <td class="mono">{{ m.mae }}</td>
+            <td class="mono">{{ m.mape_pct }}%</td>
+            <td class="mono">{{ m.r2 }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function runPredict() {
+  const asset = document.getElementById("targetSelect").value;
+  document.getElementById("predictedPrice").textContent = "…";
+  const res = await fetch(`/api/predict?asset=${encodeURIComponent(asset)}`);
+  const d = await res.json();
+
+  document.getElementById("asOfTag").textContent = "as of " + d.as_of_date;
+  document.getElementById("assetLabel").textContent = d.label + " — next close";
+  document.getElementById("predictedPrice").textContent = d.predicted_next_price.toLocaleString();
+  document.getElementById("currentPrice").textContent = d.current_price.toLocaleString();
+  document.getElementById("confRange").textContent = d.confidence_low.toLocaleString() + " – " + d.confidence_high.toLocaleString();
+  document.getElementById("modelUsed").textContent = d.model_used;
+  document.getElementById("r2Val").textContent = d.r2;
+
+  const badge = document.getElementById("signalBadge");
+  badge.textContent = d.signal + " (" + (d.delta_pct >= 0 ? "+" : "") + d.delta_pct + "%)";
+  badge.className = "badge " + (d.signal === "Bullish" ? "badge-bull" : d.signal === "Bearish" ? "badge-bear" : "badge-neutral");
+
+  document.getElementById("deltaText").textContent = "Δ vs latest close: " + (d.delta_pct >= 0 ? "+" : "") + d.delta_pct + "%";
+}
+
+document.getElementById("predictBtn").addEventListener("click", runPredict);
+runPredict();
+</script>
+{% endblock %}

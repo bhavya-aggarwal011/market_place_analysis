@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — MarketPulse{% endblock %}
+{% block head %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+{% endblock %}
+{% block content %}
+
+<section class="hero" style="padding-bottom: 10px;">
+  <div class="wrap">
+    <div class="eyebrow">Stage 03</div>
+    <h1>Exploratory dashboard</h1>
+    <p class="lede">Pick an asset to see its five-year price history and behaviour —
+      every number here is computed live from the cleaned dataset.</p>
+  </div>
+</section>
+
+<section style="padding-top:0;">
+  <div class="wrap">
+    <div class="control-bar">
+      <select id="assetSelect">
+        {% for a in assets %}
+          <option value="{{ a }}" {{ 'selected' if a == 'S&P_500' else '' }}>{{ labels[a] }}</option>
+        {% endfor %}
+      </select>
+      <span class="stat-pill mono" id="asOf">…</span>
+    </div>
+
+    <div class="stat-row" id="statRow">
+      <div class="stat-card"><div class="label">5yr Growth</div><div class="value mono" id="s-growth">…</div></div>
+      <div class="stat-card"><div class="label">All-time High</div><div class="value mono" id="s-max">…</div></div>
+      <div class="stat-card"><div class="label">All-time Low</div><div class="value mono" id="s-min">…</div></div>
+      <div class="stat-card"><div class="label">Daily Volatility</div><div class="value mono" id="s-vol">…</div></div>
+    </div>
+
+    <div class="chart-card" style="margin-top:22px;">
+      <canvas id="priceChart" height="90"></canvas>
+    </div>
+  </div>
+</section>
+
+<section class="section-alt">
+  <div class="wrap">
+    <div class="eyebrow">Cross-asset view</div>
+    <h2>5-year growth leaderboard</h2>
+    <p class="lede">Percentage change from the first to the last trading day in the dataset.</p>
+    <div class="chart-card" style="margin-top:22px;">
+      <canvas id="growthChart" height="110"></canvas>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="eyebrow">Correlation</div>
+    <h2>How assets move together</h2>
+    <p class="lede">Pearson correlation of daily closing prices, 2019–2024. Darker gold = stronger positive correlation with the S&amp;P 500 row.</p>
+    <div class="chart-card corr-scroll" style="margin-top:22px;">
+      <table class="corr-table" id="corrTable"><tbody><tr><td>Loading…</td></tr></tbody></table>
+    </div>
+  </div>
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+let priceChart, growthChart;
+
+function fmt(n) { return Number(n).toLocaleString(undefined, {maximumFractionDigits: 2}); }
+
+async function loadEda(asset) {
+  const res = await fetch(`/api/eda?asset=${encodeURIComponent(asset)}`);
+  const d = await res.json();
+
+  document.getElementById("asOf").textContent = d.label;
+  document.getElementById("s-growth").textContent = (d.stats.growth_pct >= 0 ? "+" : "") + d.stats.growth_pct + "%";
+  document.getElementById("s-growth").className = "value mono " + (d.stats.growth_pct >= 0 ? "pos" : "neg");
+  document.getElementById("s-max").textContent = fmt(d.stats.max);
+  document.getElementById("s-min").textContent = fmt(d.stats.min);
+  document.getElementById("s-vol").textContent = d.stats.volatility_daily_pct + "%";
+
+  const ctx = document.getElementById("priceChart");
+  const data = {
+    labels: d.dates,
+    datasets: [{
+      label: d.label + " price",
+      data: d.prices,
+      borderColor: "#d9a441",
+      backgroundColor: "rgba(217,164,65,0.08)",
+      pointRadius: 0,
+      borderWidth: 2,
+      fill: true,
+      tension: 0.15,
+    }]
+  };
+  const opts = {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { ticks: { color: "#8792a6", maxTicksLimit: 8 }, grid: { color: "rgba(246,243,236,0.05)" } },
+      y: { ticks: { color: "#8792a6" }, grid: { color: "rgba(246,243,236,0.05)" } },
+    }
+  };
+  if (priceChart) { priceChart.data = data; priceChart.update(); }
+  else { priceChart = new Chart(ctx, { type: "line", data, options: opts }); }
+}
+
+async function loadGrowth() {
+  const res = await fetch("/api/growth");
+  const rows = await res.json();
+  const ctx = document.getElementById("growthChart");
+  growthChart = new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels: rows.map(r => r.label),
+      datasets: [{
+        data: rows.map(r => r.growth_pct),
+        backgroundColor: rows.map(r => r.growth_pct >= 0 ? "#34a874" : "#c1503f"),
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      indexAxis: "y",
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: "#8792a6", callback: v => v + "%" }, grid: { color: "rgba(246,243,236,0.05)" } },
+        y: { ticks: { color: "#f3f1ea" }, grid: { display: false } },
+      }
+    }
+  });
+}
+
+async function loadCorrelation() {
+  const res = await fetch("/api/correlation");
+  const d = await res.json();
+  const table = document.getElementById("corrTable");
+  let head = "<tr><th></th>" + d.labels.map(l => `<th>${l}</th>`).join("") + "</tr>";
+  let body = d.matrix.map((row, i) => {
+    const cells = row.map(v => {
+      const alpha = Math.abs(v);
+      const color = v >= 0 ? `rgba(217,164,65,${alpha})` : `rgba(193,80,63,${alpha})`;
+      return `<td style="background:${color}22; color:${alpha>0.55 ? '#f3f1ea' : '#8792a6'}">${v.toFixed(2)}</td>`;
+    }).join("");
+    return `<tr><td class="rowhead">${d.labels[i]}</td>${cells}</tr>`;
+  }).join("");
+  table.innerHTML = "<thead>" + head + "</thead><tbody>" + body + "</tbody>";
+}
+
+document.getElementById("assetSelect").addEventListener("change", (e) => loadEda(e.target.value));
+loadEda("S&P_500");
+loadGrowth();
+loadCorrelation();
+</script>
+{% endblock %}

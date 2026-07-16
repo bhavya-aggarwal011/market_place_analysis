@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Insights — MarketPulse{% endblock %}
+{% block content %}
+
+<section class="hero" style="padding-bottom:10px;">
+  <div class="wrap">
+    <div class="eyebrow">Stage 05</div>
+    <h1>Business insights report</h1>
+    <p class="lede">What five years of daily data across 19 assets actually tells us —
+      and what an investor or analyst should take away from it.</p>
+  </div>
+</section>
+
+<section style="padding-top:20px;">
+  <div class="wrap">
+    <div class="grid-2">
+      <div class="card insight-card win">
+        <h3>1 · Growth leaders: crypto and semiconductors, by a wide margin</h3>
+        <p>Ethereum (+2,040%) and Bitcoin (+1,147%) dominate 5-year returns, followed
+          by Nvidia (+1,674%) and Tesla (+801%). The S&amp;P 500 itself returned a
+          comparatively modest +82% over the same window. Growth was concentrated in
+          a handful of high-conviction, high-volatility names — not spread evenly across the market.</p>
+      </div>
+      <div class="card insight-card risk">
+        <h3>2 · That growth came with real volatility</h3>
+        <p>Crude oil (10.0% daily std dev), Ethereum (5.5%) and Bitcoin (4.3%) are
+          the most volatile assets in the set — multiples of the S&amp;P 500's 1.3%.
+          Nvidia and Tesla combine strong average daily returns (+0.28% and +0.26%)
+          with above-average volatility (3.2% and 4.1%): the upside was real, but so were the swings.</p>
+      </div>
+      <div class="card insight-card">
+        <h3>3 · Big tech moves with the market — Netflix and Amazon don't as much</h3>
+        <p>Google (0.97), Nasdaq 100 (0.97) and Microsoft (0.95) are the most tightly
+          correlated with the S&amp;P 500. Netflix (0.36) and Natural Gas (0.39) are the
+          least correlated — useful diversification signal if the goal is reducing
+          portfolio correlation to the broad market.</p>
+      </div>
+      <div class="card insight-card win">
+        <h3>4 · Gold behaved like gold should</h3>
+        <p>Gold returned a steady +55.7% with the lowest daily volatility in the
+          entire dataset (1.0%) and a moderate 0.74 correlation to equities —
+          consistent with its traditional role as a comparatively stable store of value
+          rather than a growth asset.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section-alt">
+  <div class="wrap">
+    <div class="eyebrow">Recommendations</div>
+    <h2>What to do with this</h2>
+    <ul class="check-list" style="max-width: 760px; font-size:15px; gap:18px;">
+      <li><b>Size volatile positions deliberately.</b> Crude oil, Ethereum, Bitcoin and Tesla
+        carry 3–8x the daily volatility of the S&amp;P 500 — position sizing and stop-loss
+        discipline matter far more here than in large-cap equities.</li>
+      <li><b>Use low-correlation assets for diversification.</b> Netflix, Natural Gas and
+        Platinum moved most independently of the broad market in this sample —
+        candidates worth a closer look for reducing portfolio correlation.</li>
+      <li><b>Treat the next-day price model as a signal, not a verdict.</b> Test-set R²
+        of 0.90–0.98 shows these lag/rolling-average features explain most day-to-day
+        price movement, but MAPE of 1–3% still compounds — pair the model with
+        risk management, not in place of it.</li>
+      <li><b>Re-train on a rolling basis.</b> Five years includes a full rate-hiking cycle
+        and a crypto boom-bust — relationships this model learned may not hold in a
+        structurally different regime. Re-fit periodically as new data arrives.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="eyebrow">Method note</div>
+    <h2>How these numbers were produced</h2>
+    <p class="lede">All figures on this page are computed directly from
+      <span class="mono">data/processed/cleaned_stock_data.csv</span> — 1,243 trading
+      days, 04 Feb 2019 to 02 Feb 2024. Growth = (last close − first close) / first close.
+      Volatility = standard deviation of daily percentage returns. Correlation = Pearson
+      correlation of daily closing prices. See the <a href="/dashboard" style="color:var(--gold); text-decoration:underline;">dashboard</a>
+      to explore any asset interactively.</p>
+  </div>
+</section>
+
+{% endblock %}

@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block content %}
+
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">Data Analytics · Week 5 Task</div>
+      <h1>Five stages.<br>One pipeline.<br>Markets, end&nbsp;to&nbsp;end.</h1>
+      <p class="lede">Raw exchange data goes in the front door — cleaned, engineered,
+        modelled and visualised out the back. This is a complete data pipeline built
+        on five years of daily prices across 19 assets: equities, crypto, metals and energy.</p>
+      <div class="hero-actions">
+        <a href="/dashboard" class="btn btn-primary">Open the dashboard →</a>
+        <a href="/predict" class="btn btn-ghost">Try the predictor</a>
+      </div>
+    </div>
+    <div class="hero-panel" id="hero-stats">
+      <div class="row"><span>dataset.rows</span><span class="mono">…</span></div>
+      <div class="row"><span>dataset.columns</span><span class="mono">…</span></div>
+      <div class="row"><span>date_range</span><span class="mono">…</span></div>
+      <div class="row"><span>assets_tracked</span><span class="mono">…</span></div>
+      <div class="row"><span>raw_missing_cells</span><span class="mono">…</span></div>
+      <div class="row"><span>pipeline_status</span><span class="mono pos">● live</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section-alt">
+  <div class="wrap">
+    <div class="eyebrow">Task Flow</div>
+    <h2>The complete pipeline</h2>
+    <p class="lede">Every stage feeds the next — this is a real, typed sequence, not a decorative list.</p>
+    <div class="stage-flow">
+      <div class="stage-card">
+        <div class="stage-num">01 / Collect</div>
+        <h3>Data Collection</h3>
+        <p>5 years of daily OHLC-style price &amp; volume data across 19 assets, sourced as a single CSV export.</p>
+      </div>
+      <div class="stage-card">
+        <div class="stage-num">02 / Engineer</div>
+        <h3>Data Engineering</h3>
+        <p>ETL pipeline parses dates, strips comma-formatted numbers, fills volume gaps, sorts chronologically.</p>
+      </div>
+      <div class="stage-card">
+        <div class="stage-num">03 / Explore</div>
+        <h3>Exploratory Analysis</h3>
+        <p>Correlations, trends and volatility surfaced through an interactive dashboard, not static plots.</p>
+      </div>
+      <div class="stage-card">
+        <div class="stage-num">04 / Predict</div>
+        <h3>Predictive Model</h3>
+        <p>Per-asset regressors trained on lag &amp; rolling-window features, evaluated with RMSE / R² / MAPE.</p>
+      </div>
+      <div class="stage-card">
+        <div class="stage-num">05 / Report</div>
+        <h3>Dashboard &amp; Insights</h3>
+        <p>A live dashboard plus a written business insights report with concrete recommendations.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="eyebrow">Key Deliverables</div>
+    <h2>What this build ships</h2>
+    <div class="grid-2" style="margin-top: 32px;">
+      <div class="card">
+        <h3>Engineering</h3>
+        <ul class="check-list">
+          <li>Raw &amp; cleaned dataset (data/raw, data/processed)</li>
+          <li>ETL pipeline with full code + inline explanation</li>
+          <li>Feature engineering — lags, moving averages, volatility, returns</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Analytics &amp; ML</h3>
+        <ul class="check-list">
+          <li>EDA with interactive, live-computed visualisations</li>
+          <li>Machine learning model — next-day price prediction</li>
+          <li>Model evaluation — RMSE, MAE, R², MAPE per asset</li>
+          <li>Interactive dashboard (this website)</li>
+          <li>Business insights report with recommendations</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section-alt">
+  <div class="wrap">
+    <div class="eyebrow">Tech Stack</div>
+    <h2>Built with</h2>
+    <div class="grid-3" style="margin-top: 28px;">
+      <div class="card">
+        <h3>Data Engineering</h3>
+        <p class="mono" style="font-size:13px;">Python · Pandas · NumPy<br>CSV ingestion &amp; ETL</p>
+      </div>
+      <div class="card">
+        <h3>Machine Learning</h3>
+        <p class="mono" style="font-size:13px;">scikit-learn<br>Linear Regression · Random Forest · Gradient Boosting</p>
+      </div>
+      <div class="card">
+        <h3>Dashboard &amp; Deploy</h3>
+        <p class="mono" style="font-size:13px;">Flask · Chart.js<br>Git &amp; GitHub · Render</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+fetch("/api/overview").then(r => r.json()).then(d => {
+  const rows = document.querySelectorAll("#hero-stats .row span.mono");
+  rows[0].textContent = d.rows.toLocaleString();
+  rows[1].textContent = d.columns;
+  rows[2].textContent = d.date_start + " → " + d.date_end;
+  rows[3].textContent = d.asset_count;
+  rows[4].textContent = d.missing_values_raw.toLocaleString();
+});
+</script>
+{% endblock %}

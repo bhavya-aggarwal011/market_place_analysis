@@ -1,0 +1,134 @@
+{
+  "S&P_500": {
+    "model": "linear_regression",
+    "rmse": 35.7586,
+    "mae": 29.2255,
+    "r2": 0.9678,
+    "mape_pct": 0.656,
+    "test_size": 184,
+    "train_size": 1039,
+    "residual_std": 35.2495,
+    "feature_cols": [
+      "S&P_500_lag1",
+      "S&P_500_lag2",
+      "S&P_500_lag3",
+      "S&P_500_ma5",
+      "S&P_500_ma10",
+      "S&P_500_ma20",
+      "S&P_500_volatility5",
+      "S&P_500_return1",
+      "DayOfWeek",
+      "Month"
+    ]
+  },
+  "Bitcoin": {
+    "model": "linear_regression",
+    "rmse": 955.8098,
+    "mae": 654.8102,
+    "r2": 0.9786,
+    "mape_pct": 1.929,
+    "test_size": 184,
+    "train_size": 1039,
+    "residual_std": 937.9692,
+    "feature_cols": [
+      "Bitcoin_lag1",
+      "Bitcoin_lag2",
+      "Bitcoin_lag3",
+      "Bitcoin_ma5",
+      "Bitcoin_ma10",
+      "Bitcoin_ma20",
+      "Bitcoin_volatility5",
+      "Bitcoin_return1",
+      "DayOfWeek",
+      "Month"
+    ]
+  },
+  "Gold": {
+    "model": "linear_regression",
+    "rmse": 15.2426,
+    "mae": 11.7485,
+    "r2": 0.9141,
+    "mape_pct": 0.594,
+    "test_size": 184,
+    "train_size": 1039,
+    "residual_std": 15.2162,
+    "feature_cols": [
+      "Gold_lag1",
+      "Gold_lag2",
+      "Gold_lag3",
+      "Gold_ma5",
+      "Gold_ma10",
+      "Gold_ma20",
+      "Gold_volatility5",
+      "Gold_return1",
+      "DayOfWeek",
+      "Month"
+    ]
+  },
+  "Apple": {
+    "model": "linear_regression",
+    "rmse": 2.4894,
+    "mae": 1.9106,
+    "r2": 0.9018,
+    "mape_pct": 1.045,
+    "test_size": 184,
+    "train_size": 1039,
+    "residual_std": 2.4884,
+    "feature_cols": [
+      "Apple_lag1",
+      "Apple_lag2",
+      "Apple_lag3",
+      "Apple_ma5",
+      "Apple_ma10",
+      "Apple_ma20",
+      "Apple_volatility5",
+      "Apple_return1",
+      "DayOfWeek",
+      "Month"
+    ]
+  },
+  "Tesla": {
+    "model": "linear_regression",
+    "rmse": 7.8053,
+    "mae": 5.7778,
+    "r2": 0.9194,
+    "mape_pct": 2.436,
+    "test_size": 184,
+    "train_size": 1039,
+    "residual_std": 7.7921,
+    "feature_cols": [
+      "Tesla_lag1",
+      "Tesla_lag2",
+      "Tesla_lag3",
+      "Tesla_ma5",
+      "Tesla_ma10",
+      "Tesla_ma20",
+      "Tesla_volatility5",
+      "Tesla_return1",
+      "DayOfWeek",
+      "Month"
+    ]
+  },
+  "Nvidia": {
+    "model": "linear_regression",
+    "rmse": 13.7644,
+    "mae": 10.2605,
+    "r2": 0.9541,
+    "mape_pct": 2.282,
+    "test_size": 184,
+    "train_size": 1039,
+    "residual_std": 13.4205,
+    "feature_cols": [
+      "Nvidia_lag1",
+      "Nvidia_lag2",
+      "Nvidia_lag3",
+      "Nvidia_ma5",
+      "Nvidia_ma10",
+      "Nvidia_ma20",
+      "Nvidia_volatility5",
+      "Nvidia_return1",
+      "DayOfWeek",
+      "Month"
+    ]
+  }
+}
