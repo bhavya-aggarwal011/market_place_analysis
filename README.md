@@ -1,4 +1,4 @@
-# MarketPulse — End-to-End Data Pipeline & Predictive Analytics
+# MarketPlace — End-to-End Data Pipeline & Predictive Analytics
 
 A complete data analytics project built on 5 years (2019–2024) of daily market
 data across 19 assets: collection → ETL → EDA → machine learning → interactive
@@ -21,7 +21,7 @@ dashboard, wrapped in one Flask website.
 ## Project structure
 
 ```
-marketpulse/
+marketplace/
 ├── data/
 │   ├── raw/
 │   │   └── Stock_Market_Dataset.csv        # original, untouched export
