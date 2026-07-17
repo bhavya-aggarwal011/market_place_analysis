@@ -1,5 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Insights — MarketPulse{% endblock %}
+{% block head %}
+<script src="{{ url_for('static', filename='js/vendor/chart.umd.js') }}"></script>
+{% endblock %}
 {% block content %}
 
 <section class="hero" style="padding-bottom:10px;">
@@ -7,40 +10,79 @@
     <div class="eyebrow">Stage 05</div>
     <h1>Business insights report</h1>
     <p class="lede">What five years of daily data across 19 assets actually tells us —
-      and what an investor or analyst should take away from it.</p>
+      growth, risk, drawdowns, and how assets move together — and what an investor
+      or analyst should take away from it.</p>
+    <div class="hero-actions">
+      <a href="/api/report/pdf" class="btn btn-primary">Download PDF report ↓</a>
+    </div>
   </div>
 </section>
 
 <section style="padding-top:20px;">
   <div class="wrap">
-    <div class="grid-2">
+    <div class="eyebrow">Key findings</div>
+    <h2>Eight things the data shows</h2>
+    <div class="grid-2" style="margin-top:28px;">
       <div class="card insight-card win">
-        <h3>1 · Growth leaders: crypto and semiconductors, by a wide margin</h3>
+        <h3>1 · Growth was concentrated, not broad-based</h3>
         <p>Ethereum (+2,040%) and Bitcoin (+1,147%) dominate 5-year returns, followed
-          by Nvidia (+1,674%) and Tesla (+801%). The S&amp;P 500 itself returned a
-          comparatively modest +82% over the same window. Growth was concentrated in
-          a handful of high-conviction, high-volatility names — not spread evenly across the market.</p>
+          by Nvidia (+1,674%) and Tesla (+801%). The S&amp;P 500 returned a comparatively
+          modest +82% over the same window. Growth was concentrated in a handful of
+          high-conviction, high-volatility names — not spread evenly across the market.</p>
       </div>
       <div class="card insight-card risk">
         <h3>2 · That growth came with real volatility</h3>
         <p>Crude oil (10.0% daily std dev), Ethereum (5.5%) and Bitcoin (4.3%) are
           the most volatile assets in the set — multiples of the S&amp;P 500's 1.3%.
-          Nvidia and Tesla combine strong average daily returns (+0.28% and +0.26%)
-          with above-average volatility (3.2% and 4.1%): the upside was real, but so were the swings.</p>
+          Nvidia and Tesla combine strong average daily returns with above-average
+          volatility: the upside was real, but so were the swings.</p>
+      </div>
+      <div class="card insight-card win">
+        <h3>3 · On a risk-adjusted basis, Nvidia actually wins</h3>
+        <p>Raw growth favors Ethereum and Bitcoin, but scaling return by volatility
+          (a Sharpe-like ratio) flips the ranking: <b>Nvidia (1.39)</b> leads, ahead of
+          Ethereum (1.16), Bitcoin (1.10) and Apple (1.10). Crude oil is the only asset
+          with a <i>negative</i> risk-adjusted score — its volatility wasn't compensated
+          by comparable average returns.</p>
+      </div>
+      <div class="card insight-card risk">
+        <h3>4 · Crude oil actually went negative</h3>
+        <p>On 20 April 2020, crude oil closed at <b>-$37.63</b> — a real historical
+          anomaly (pandemic demand collapse meeting a storage crunch in futures
+          markets), not a data error. It's the single most extreme event in this
+          dataset and explains why oil's risk-adjusted score and drawdown statistics
+          look structurally different from every other asset here.</p>
       </div>
       <div class="card insight-card">
-        <h3>3 · Big tech moves with the market — Netflix and Amazon don't as much</h3>
+        <h3>5 · Big tech tracks the index; a few names don't</h3>
         <p>Google (0.97), Nasdaq 100 (0.97) and Microsoft (0.95) are the most tightly
           correlated with the S&amp;P 500. Netflix (0.36) and Natural Gas (0.39) are the
           least correlated — useful diversification signal if the goal is reducing
           portfolio correlation to the broad market.</p>
       </div>
+      <div class="card insight-card">
+        <h3>6 · Some clusters move as a block, others don't</h3>
+        <p>Indices (0.97 average intra-correlation) and Crypto (0.92) move almost as
+          single units. Big Tech is moderately coupled (0.72). Commodities are the
+          loosest group by far (0.48) — gold, oil, copper and natural gas each answer
+          to different supply/demand stories, so "commodities" isn't one trade.</p>
+      </div>
       <div class="card insight-card win">
-        <h3>4 · Gold behaved like gold should</h3>
+        <h3>7 · Gold behaved like gold should</h3>
         <p>Gold returned a steady +55.7% with the lowest daily volatility in the
-          entire dataset (1.0%) and a moderate 0.74 correlation to equities —
-          consistent with its traditional role as a comparatively stable store of value
-          rather than a growth asset.</p>
+          entire dataset (1.0%) and the shallowest max drawdown (-21.2%) of any asset
+          with a clean price history — consistent with its traditional role as a
+          comparatively stable store of value. Interestingly, gold's correlation to
+          crude oil is only 0.31 — the two "commodity" assets don't move together
+          nearly as much as the label suggests.</p>
+      </div>
+      <div class="card insight-card risk">
+        <h3>8 · 2022 hurt almost everything at once</h3>
+        <p>Look asset-by-asset at the year-over-year chart below and one year stands
+          out: 2022, when the S&amp;P 500 fell -20.0%, Bitcoin fell -64.2% and Nvidia
+          fell -51.5% in the same twelve months. A rate-hiking cycle compressed
+          valuations broadly — a reminder that "diversification" across growth assets
+          often fails exactly when it's needed most.</p>
       </div>
     </div>
   </div>
@@ -48,37 +90,190 @@
 
 <section class="section-alt">
   <div class="wrap">
-    <div class="eyebrow">Recommendations</div>
-    <h2>What to do with this</h2>
-    <ul class="check-list" style="max-width: 760px; font-size:15px; gap:18px;">
-      <li><b>Size volatile positions deliberately.</b> Crude oil, Ethereum, Bitcoin and Tesla
-        carry 3–8x the daily volatility of the S&amp;P 500 — position sizing and stop-loss
-        discipline matter far more here than in large-cap equities.</li>
-      <li><b>Use low-correlation assets for diversification.</b> Netflix, Natural Gas and
-        Platinum moved most independently of the broad market in this sample —
-        candidates worth a closer look for reducing portfolio correlation.</li>
-      <li><b>Treat the next-day price model as a signal, not a verdict.</b> Test-set R²
-        of 0.90–0.98 shows these lag/rolling-average features explain most day-to-day
-        price movement, but MAPE of 1–3% still compounds — pair the model with
-        risk management, not in place of it.</li>
-      <li><b>Re-train on a rolling basis.</b> Five years includes a full rate-hiking cycle
-        and a crypto boom-bust — relationships this model learned may not hold in a
-        structurally different regime. Re-fit periodically as new data arrives.</li>
-    </ul>
+    <div class="eyebrow">Full scorecard</div>
+    <h2>Every asset, ranked by risk-adjusted return</h2>
+    <p class="lede">Growth, daily volatility, a Sharpe-like risk-adjusted score, maximum
+      drawdown from peak, and correlation to the S&amp;P 500 — computed live from the
+      cleaned dataset. Click a column header to sort.</p>
+    <div class="card" style="margin-top:24px; overflow-x:auto;">
+      <table class="metrics-table" id="scorecardTable">
+        <thead>
+          <tr>
+            <th data-key="label" style="cursor:pointer;">Asset ↕</th>
+            <th data-key="growth_pct" style="cursor:pointer;">5yr Growth ↕</th>
+            <th data-key="volatility_pct" style="cursor:pointer;">Daily Volatility ↕</th>
+            <th data-key="risk_adjusted" style="cursor:pointer;">Risk-Adjusted ↕</th>
+            <th data-key="max_drawdown_pct" style="cursor:pointer;">Max Drawdown ↕</th>
+            <th data-key="corr_sp500" style="cursor:pointer;">Corr. to S&amp;P 500 ↕</th>
+          </tr>
+        </thead>
+        <tbody id="scorecardBody"><tr><td colspan="6" class="mono">Loading…</td></tr></tbody>
+      </table>
+    </div>
   </div>
 </section>
 
 <section>
   <div class="wrap">
-    <div class="eyebrow">Method note</div>
-    <h2>How these numbers were produced</h2>
-    <p class="lede">All figures on this page are computed directly from
-      <span class="mono">data/processed/cleaned_stock_data.csv</span> — 1,243 trading
-      days, 04 Feb 2019 to 02 Feb 2024. Growth = (last close − first close) / first close.
-      Volatility = standard deviation of daily percentage returns. Correlation = Pearson
-      correlation of daily closing prices. See the <a href="/dashboard" style="color:var(--gold); text-decoration:underline;">dashboard</a>
-      to explore any asset interactively.</p>
+    <div class="eyebrow">Regime shifts</div>
+    <h2>Year-over-year growth</h2>
+    <p class="lede">Same four assets, one bar per year — watch how 2022 hits everything
+      and 2020 / 2023 diverge sharply between crypto/growth names and the broad index.</p>
+    <div class="chart-card" style="margin-top:22px;">
+      <canvas id="yearlyChart" height="90"></canvas>
+    </div>
   </div>
 </section>
 
+<section class="section-alt">
+  <div class="wrap">
+    <div class="eyebrow">Correlation clusters</div>
+    <h2>Which groups move as a block</h2>
+    <p class="lede">Average pairwise correlation within each natural asset grouping — higher means the group trades as one unit.</p>
+    <div class="grid-3" id="clusterCards" style="margin-top:24px;">
+      <div class="card"><p class="mono">Loading…</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="eyebrow">Recommendations</div>
+    <h2>What to do with this</h2>
+    <ul class="check-list" style="max-width: 780px; font-size:15px; gap:18px;">
+      <li><b>Size volatile positions deliberately.</b> Crude oil, Ethereum, Bitcoin and Tesla
+        carry 3–8x the daily volatility of the S&amp;P 500 — position sizing and stop-loss
+        discipline matter far more here than in large-cap equities.</li>
+      <li><b>Don't chase raw growth — check the risk-adjusted number first.</b> Nvidia's
+        1.39 risk-adjusted score beats Ethereum's raw +2,040% growth once volatility
+        is accounted for. The asset with the biggest headline return isn't always the
+        one that rewarded risk most efficiently.</li>
+      <li><b>Use low-correlation assets for diversification, not just "different asset classes."</b>
+        Netflix, Natural Gas and Platinum moved most independently of the broad market —
+        but commodities as a group are only loosely coupled (0.48 avg correlation) to
+        each other too, so picking "a commodity" isn't automatically diversifying.</li>
+      <li><b>Plan for correlated drawdowns.</b> 2022 shows growth assets and the broad
+        index can fall together — don't assume crypto or tech diversifies away equity
+        risk in a genuine risk-off year.</li>
+      <li><b>Treat the next-day price model as a signal, not a verdict.</b> Test-set R²
+        of 0.90–0.98 shows lag/rolling-average features explain most day-to-day
+        price movement, but MAPE of 1–3% still compounds — pair the model with
+        risk management, not in place of it.</li>
+      <li><b>Re-train on a rolling basis.</b> Five years includes a full rate-hiking cycle,
+        a crypto boom-bust, and a literal negative-price event in oil — relationships
+        this model learned may not hold in a structurally different regime. Re-fit
+        periodically as new data arrives.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="section-alt">
+  <div class="wrap">
+    <div class="eyebrow">Method note</div>
+    <h2>How these numbers were produced</h2>
+    <p class="lede">All figures are computed directly from
+      <span class="mono">data/processed/cleaned_stock_data.csv</span> — 1,243 trading
+      days, 04 Feb 2019 to 02 Feb 2024.</p>
+    <ul class="check-list" style="max-width:760px; margin-top:18px;">
+      <li><b>Growth</b> = (last close − first close) / first close.</li>
+      <li><b>Volatility</b> = standard deviation of daily percentage returns.</li>
+      <li><b>Risk-adjusted return</b> = (mean daily return / daily volatility) × √252 — a
+        simplified, Sharpe-like ratio with no risk-free rate netted out, useful for
+        relative comparison across assets in this dataset only.</li>
+      <li><b>Max drawdown</b> = largest peak-to-trough percentage decline. Crude oil is
+        excluded from this metric — its April 2020 negative price makes percentage
+        drawdown mathematically undefined.</li>
+      <li><b>Correlation</b> = Pearson correlation of daily closing prices.</li>
+      <li><b>Cluster correlation</b> = average of all pairwise correlations within a
+        group, excluding each asset's correlation with itself.</li>
+    </ul>
+    <p style="margin-top:18px;">See the <a href="/dashboard" style="color:var(--gold); text-decoration:underline;">dashboard</a>
+      to explore any asset interactively, or <a href="/upload" style="color:var(--gold); text-decoration:underline;">upload your own dataset</a>
+      to run this same analysis on different data.</p>
+  </div>
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+let scorecardData = [];
+let sortKey = "risk_adjusted";
+let sortDir = -1;
+
+function fmtPct(v) { return v == null ? "n/a" : (v >= 0 ? "+" : "") + v + "%"; }
+
+function renderScorecard() {
+  const sorted = [...scorecardData].sort((a, b) => {
+    const av = a[sortKey], bv = b[sortKey];
+    if (av == null) return 1;
+    if (bv == null) return -1;
+    if (typeof av === "string") return sortDir * av.localeCompare(bv);
+    return sortDir * (bv - av);
+  });
+  const body = document.getElementById("scorecardBody");
+  body.innerHTML = sorted.map(r => `
+    <tr>
+      <td>${r.label}</td>
+      <td class="mono ${r.growth_pct >= 0 ? 'pos' : 'neg'}">${fmtPct(r.growth_pct)}</td>
+      <td class="mono">${r.volatility_pct}%</td>
+      <td class="mono ${r.risk_adjusted >= 0 ? 'pos' : 'neg'}">${r.risk_adjusted}</td>
+      <td class="mono">${r.max_drawdown_pct != null ? r.max_drawdown_pct + '%' : 'n/a *'}</td>
+      <td class="mono">${r.corr_sp500}</td>
+    </tr>`).join("") + `<tr><td colspan="6" style="font-size:11.5px; color:var(--slate); border-bottom:none;">* Crude oil's drawdown is n/a — its April 2020 negative price breaks percentage-based drawdown math.</td></tr>`;
+}
+
+async function loadScorecard() {
+  const res = await fetch("/api/insights/scorecard");
+  scorecardData = await res.json();
+  renderScorecard();
+}
+
+document.querySelectorAll('#scorecardTable th[data-key]').forEach(th => {
+  th.addEventListener('click', () => {
+    const key = th.dataset.key;
+    sortDir = (sortKey === key) ? -sortDir : -1;
+    sortKey = key;
+    renderScorecard();
+  });
+});
+
+async function loadYearly() {
+  const res = await fetch("/api/insights/yearly?assets=S%26P_500,Bitcoin,Gold,Nvidia");
+  const d = await res.json();
+  const palette = ["#8792a6", "#d9a441", "#34a874", "#c1503f"];
+  new Chart(document.getElementById("yearlyChart"), {
+    type: "bar",
+    data: {
+      labels: d.years,
+      datasets: d.series.map((s, i) => ({
+        label: s.label, data: s.values, backgroundColor: palette[i % palette.length], borderRadius: 3,
+      }))
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { labels: { color: "#f3f1ea", font: { family: "IBM Plex Mono", size: 11 } } } },
+      scales: {
+        x: { ticks: { color: "#8792a6" }, grid: { display: false } },
+        y: { ticks: { color: "#8792a6", callback: v => v + "%" }, grid: { color: "rgba(246,243,236,0.05)" } },
+      }
+    }
+  });
+}
+
+async function loadClusters() {
+  const res = await fetch("/api/insights/clusters");
+  const rows = await res.json();
+  document.getElementById("clusterCards").innerHTML = rows.map(r => `
+    <div class="card">
+      <div class="eyebrow" style="margin-bottom:8px;">${r.name}</div>
+      <div class="value mono" style="font-size:2rem; color:var(--gold);">${r.avg_correlation}</div>
+      <p style="font-size:13px; margin-top:8px;">avg. pairwise correlation across ${r.assets.join(", ")}</p>
+    </div>`).join("");
+}
+
+loadScorecard();
+loadYearly();
+loadClusters();
+</script>
 {% endblock %}

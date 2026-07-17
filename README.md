@@ -7,9 +7,14 @@ dashboard, wrapped in one Flask website.
 **Live pipeline stages:**
 1. **Data Collection** — raw CSV export, 1,243 trading days × 19 assets
 2. **Data Engineering** — ETL pipeline (clean, type-cast, fill gaps, engineer features)
-3. **Exploratory Data Analysis** — interactive, computed live from cleaned data
-4. **Predictive Model** — per-asset next-day price regressors, evaluated with RMSE/MAE/R²/MAPE
-5. **Dashboard & Reporting** — this website + a written business insights report
+3. **Exploratory Data Analysis** — interactive dashboard: date-range filter, price/volume toggle, multi-asset compare (normalized overlay), correlation heatmap, growth leaderboard
+4. **Predictive Model** — per-asset next-day price regressors, evaluated with RMSE/MAE/R²/MAPE, plus a "what-if" shock slider
+5. **Dashboard & Reporting** — this website + downloadable PDF business insights report
+
+**Extra features:**
+- **Upload your own dataset** (`/upload`) — drop in any CSV, get automatic cleaning, an interactive chart per numeric column, a correlation matrix, a growth leaderboard, a quick on-the-fly predictive model, and a downloadable PDF report + cleaned CSV
+- **CSV export** of any asset's price history straight from the dashboard
+- **PDF report download** for both the bundled dataset (`/insights`) and any uploaded dataset
 
 ---
 
@@ -25,22 +30,26 @@ marketpulse/
 │       └── featured_stock_data.csv         # cleaned data + ML features
 │
 ├── etl/
-│   └── etl_pipeline.py                     # Extract → Transform → Load
+│   ├── etl_pipeline.py                     # Extract → Transform → Load (bundled dataset)
+│   └── generic_etl.py                      # Generic cleaning for ANY uploaded CSV
 │
 ├── ml/
-│   ├── train_model.py                      # trains + evaluates all models
+│   ├── train_model.py                      # trains + evaluates all bundled-dataset models
+│   ├── generic_model.py                    # on-the-fly model trainer for uploaded data
 │   └── models/                             # generated: *.pkl + metrics.json
 │
 ├── app/
 │   ├── __init__.py
 │   ├── app.py                              # Flask app (pages + JSON API)
+│   ├── report_pdf.py                       # PDF report generator (fpdf2 + matplotlib)
 │   ├── templates/
 │   │   ├── base.html                       # shared header / ticker / footer
 │   │   ├── index.html                      # home / overview
 │   │   ├── pipeline.html                   # data collection + ETL explanation
 │   │   ├── dashboard.html                  # interactive EDA dashboard
-│   │   ├── predict.html                    # ML prediction tool
-│   │   └── insights.html                   # business insights report
+│   │   ├── predict.html                    # ML prediction tool + what-if slider
+│   │   ├── insights.html                   # business insights report + PDF download
+│   │   └── upload.html                     # upload-your-own-dataset page
 │   └── static/
 │       ├── css/style.css
 │       └── js/main.js
@@ -72,57 +81,11 @@ python ml/train_model.py
 
 # 5. Start the website
 python app/app.py
-```
+
 
 Then open **http://127.0.0.1:5000**.
-
-> Steps 3 and 4 are optional to run by hand — `app/app.py` automatically
-> runs the ETL and training pipeline on first boot if it can't find the
-> processed data or trained models. This is what makes a fresh Render
-> deploy work with zero manual steps.
-
----
-
-## Push to GitHub
-
-```bash
-cd marketpulse
-git init
-git add .
-git commit -m "MarketPulse: end-to-end data pipeline & predictive analytics"
-git branch -M main
-git remote add origin https://github.com/<your-username>/<your-repo>.git
-git push -u origin main
 ```
 
----
-
-## Deploy to Render
-
-**Option A — using the included `render.yaml` (recommended)**
-1. Push this project to a GitHub repo (see above).
-2. In the Render dashboard: **New → Blueprint**, connect the repo.
-3. Render reads `render.yaml` automatically and creates the web service.
-4. Click **Deploy**. First deploy runs the ETL + training pipeline during
-   the build step, so the site is fully populated the moment it's live.
-
-**Option B — manual web service**
-1. In Render: **New → Web Service**, connect your GitHub repo.
-2. **Build Command:**
-   ```
-   pip install -r requirements.txt && python etl/etl_pipeline.py && python ml/train_model.py
-   ```
-3. **Start Command:**
-   ```
-   gunicorn app.app:app --bind 0.0.0.0:$PORT
-   ```
-4. **Environment:** Python 3.11.
-5. Deploy.
-
-Either way, no environment variables or secrets are required — everything
-runs off the bundled CSV.
-
----
 
 ## Tech stack
 

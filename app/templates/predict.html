@@ -24,6 +24,16 @@
             <option value="{{ t }}">{{ labels[t] }}</option>
           {% endfor %}
         </select>
+
+        <div style="margin-top:20px;">
+          <div style="display:flex; justify-content:space-between; font-size:12.5px; color:var(--slate);">
+            <span>What-if: shock recent prices</span>
+            <span class="mono" id="shockValue">0%</span>
+          </div>
+          <input type="range" id="shockSlider" min="-20" max="20" value="0" step="1" style="width:100%; accent-color:#d9a441; margin-top:6px;">
+          <p style="font-size:12px; color:var(--slate); margin-top:4px;">Simulate a sudden ±% move in recent prices and see how the prediction reacts.</p>
+        </div>
+
         <button class="btn btn-primary" id="predictBtn" style="width:100%; margin-top:14px; justify-content:center;">Predict next close →</button>
         <p class="disclaimer">Educational project output — statistical estimate from historical
           patterns, not financial advice. Markets are influenced by far more than past prices.</p>
@@ -82,11 +92,12 @@
 <script>
 async function runPredict() {
   const asset = document.getElementById("targetSelect").value;
+  const shockPct = document.getElementById("shockSlider").value;
   document.getElementById("predictedPrice").textContent = "…";
-  const res = await fetch(`/api/predict?asset=${encodeURIComponent(asset)}`);
+  const res = await fetch(`/api/predict?asset=${encodeURIComponent(asset)}&shock_pct=${shockPct}`);
   const d = await res.json();
 
-  document.getElementById("asOfTag").textContent = "as of " + d.as_of_date;
+  document.getElementById("asOfTag").textContent = "as of " + d.as_of_date + (Number(shockPct) !== 0 ? ` · what-if ${shockPct > 0 ? "+" : ""}${shockPct}%` : "");
   document.getElementById("assetLabel").textContent = d.label + " — next close";
   document.getElementById("predictedPrice").textContent = d.predicted_next_price.toLocaleString();
   document.getElementById("currentPrice").textContent = d.current_price.toLocaleString();
@@ -101,6 +112,11 @@ async function runPredict() {
   document.getElementById("deltaText").textContent = "Δ vs latest close: " + (d.delta_pct >= 0 ? "+" : "") + d.delta_pct + "%";
 }
 
+document.getElementById("shockSlider").addEventListener("input", (e) => {
+  document.getElementById("shockValue").textContent = (e.target.value > 0 ? "+" : "") + e.target.value + "%";
+});
+document.getElementById("shockSlider").addEventListener("change", runPredict);
+document.getElementById("targetSelect").addEventListener("change", runPredict);
 document.getElementById("predictBtn").addEventListener("click", runPredict);
 runPredict();
 </script>

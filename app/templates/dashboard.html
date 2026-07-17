@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Dashboard — MarketPulse{% endblock %}
 {% block head %}
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/vendor/chart.umd.js') }}"></script>
 {% endblock %}
 {% block content %}
 
@@ -9,8 +9,8 @@
   <div class="wrap">
     <div class="eyebrow">Stage 03</div>
     <h1>Exploratory dashboard</h1>
-    <p class="lede">Pick an asset to see its five-year price history and behaviour —
-      every number here is computed live from the cleaned dataset.</p>
+    <p class="lede">Pick an asset, narrow the date range, switch views, or overlay
+      multiple assets to compare — every number here is computed live from the cleaned dataset.</p>
   </div>
 </section>
 
@@ -22,38 +22,78 @@
           <option value="{{ a }}" {{ 'selected' if a == 'S&P_500' else '' }}>{{ labels[a] }}</option>
         {% endfor %}
       </select>
-      <span class="stat-pill mono" id="asOf">…</span>
+
+      <span class="stat-pill mono" style="display:flex; gap:8px; align-items:center;">
+        <input type="date" id="dateStart" value="{{ date_min }}" min="{{ date_min }}" max="{{ date_max }}"
+               style="background:transparent; border:none; color:var(--white); font-family:var(--font-mono); font-size:13px;">
+        →
+        <input type="date" id="dateEnd" value="{{ date_max }}" min="{{ date_min }}" max="{{ date_max }}"
+               style="background:transparent; border:none; color:var(--white); font-family:var(--font-mono); font-size:13px;">
+      </span>
+      <button class="btn btn-ghost" id="resetRangeBtn" style="padding:9px 16px; font-size:13px;">Reset range</button>
+
+      <span style="flex:1;"></span>
+
+      <div style="display:flex; border:1px solid var(--hair); border-radius:10px; overflow:hidden;">
+        <button class="view-toggle-btn active" data-view="price" style="padding:9px 16px; font-size:13px; border:none; background:var(--gold); color:var(--ink); cursor:pointer; font-family:var(--font-body); font-weight:600;">Price</button>
+        <button class="view-toggle-btn" data-view="volume" style="padding:9px 16px; font-size:13px; border:none; background:var(--ink-card); color:var(--white); cursor:pointer; font-family:var(--font-body); font-weight:600;">Volume</button>
+      </div>
     </div>
 
     <div class="stat-row" id="statRow">
-      <div class="stat-card"><div class="label">5yr Growth</div><div class="value mono" id="s-growth">…</div></div>
-      <div class="stat-card"><div class="label">All-time High</div><div class="value mono" id="s-max">…</div></div>
-      <div class="stat-card"><div class="label">All-time Low</div><div class="value mono" id="s-min">…</div></div>
+      <div class="stat-card"><div class="label" id="growthLabel">Growth (range)</div><div class="value mono" id="s-growth">…</div></div>
+      <div class="stat-card"><div class="label">High (range)</div><div class="value mono" id="s-max">…</div></div>
+      <div class="stat-card"><div class="label">Low (range)</div><div class="value mono" id="s-min">…</div></div>
       <div class="stat-card"><div class="label">Daily Volatility</div><div class="value mono" id="s-vol">…</div></div>
     </div>
 
     <div class="chart-card" style="margin-top:22px;">
       <canvas id="priceChart" height="90"></canvas>
     </div>
+
+    <div style="margin-top:14px; display:flex; gap:12px; flex-wrap:wrap;">
+      <button class="btn btn-ghost" id="exportBtn">Download this series as CSV ↓</button>
+    </div>
   </div>
 </section>
 
 <section class="section-alt">
   <div class="wrap">
-    <div class="eyebrow">Cross-asset view</div>
-    <h2>5-year growth leaderboard</h2>
-    <p class="lede">Percentage change from the first to the last trading day in the dataset.</p>
-    <div class="chart-card" style="margin-top:22px;">
-      <canvas id="growthChart" height="110"></canvas>
+    <div class="eyebrow">Compare mode</div>
+    <h2>Overlay up to 4 assets</h2>
+    <p class="lede">Prices are normalized to a base of 100 at the start of the range, so assets on very
+      different scales (Bitcoin vs. Gold) can share one axis.</p>
+    <div class="control-bar" id="compareChecks">
+      {% for a in assets %}
+        <label class="stat-pill mono" style="display:inline-flex; align-items:center; gap:6px; cursor:pointer; font-size:12.5px;">
+          <input type="checkbox" class="compare-checkbox" value="{{ a }}"
+                 {{ 'checked' if a in ['S&P_500','Bitcoin','Gold'] else '' }} style="accent-color:#d9a441;">
+          {{ labels[a] }}
+        </label>
+      {% endfor %}
+    </div>
+    <div class="chart-card" style="margin-top:18px;">
+      <canvas id="compareChart" height="90"></canvas>
     </div>
   </div>
 </section>
 
 <section>
   <div class="wrap">
+    <div class="eyebrow">Cross-asset view</div>
+    <h2>5-year growth leaderboard</h2>
+    <p class="lede">Percentage change from the first to the last trading day in the full dataset.</p>
+    <div class="chart-card" style="margin-top:22px;">
+      <canvas id="growthChart" height="110"></canvas>
+    </div>
+  </div>
+</section>
+
+<section class="section-alt">
+  <div class="wrap">
     <div class="eyebrow">Correlation</div>
     <h2>How assets move together</h2>
-    <p class="lede">Pearson correlation of daily closing prices, 2019–2024. Darker gold = stronger positive correlation with the S&amp;P 500 row.</p>
+    <p class="lede">Pearson correlation of daily closing prices, 2019–2024. Gold = positive, rust = negative — darker means stronger.</p>
     <div class="chart-card corr-scroll" style="margin-top:22px;">
       <table class="corr-table" id="corrTable"><tbody><tr><td>Loading…</td></tr></tbody></table>
     </div>
@@ -64,29 +104,37 @@
 
 {% block scripts %}
 <script>
-let priceChart, growthChart;
+let priceChart, growthChart, compareChart;
+let currentView = "price";
 
 function fmt(n) { return Number(n).toLocaleString(undefined, {maximumFractionDigits: 2}); }
 
-async function loadEda(asset) {
-  const res = await fetch(`/api/eda?asset=${encodeURIComponent(asset)}`);
+function currentAsset() { return document.getElementById("assetSelect").value; }
+function currentRange() {
+  return { start: document.getElementById("dateStart").value, end: document.getElementById("dateEnd").value };
+}
+
+async function loadEda() {
+  const asset = currentAsset();
+  const { start, end } = currentRange();
+  const res = await fetch(`/api/eda?asset=${encodeURIComponent(asset)}&start=${start}&end=${end}`);
   const d = await res.json();
 
-  document.getElementById("asOf").textContent = d.label;
-  document.getElementById("s-growth").textContent = (d.stats.growth_pct >= 0 ? "+" : "") + d.stats.growth_pct + "%";
+  document.getElementById("s-growth").textContent = d.stats.growth_pct != null ? ((d.stats.growth_pct >= 0 ? "+" : "") + d.stats.growth_pct + "%") : "n/a";
   document.getElementById("s-growth").className = "value mono " + (d.stats.growth_pct >= 0 ? "pos" : "neg");
   document.getElementById("s-max").textContent = fmt(d.stats.max);
   document.getElementById("s-min").textContent = fmt(d.stats.min);
   document.getElementById("s-vol").textContent = d.stats.volatility_daily_pct + "%";
 
   const ctx = document.getElementById("priceChart");
-  const data = {
+  const isVolume = currentView === "volume" && d.volume;
+  const chartData = {
     labels: d.dates,
     datasets: [{
-      label: d.label + " price",
-      data: d.prices,
-      borderColor: "#d9a441",
-      backgroundColor: "rgba(217,164,65,0.08)",
+      label: isVolume ? d.label + " volume" : d.label + " price",
+      data: isVolume ? d.volume : d.prices,
+      borderColor: isVolume ? "#8792a6" : "#d9a441",
+      backgroundColor: isVolume ? "rgba(135,146,166,0.15)" : "rgba(217,164,65,0.08)",
       pointRadius: 0,
       borderWidth: 2,
       fill: true,
@@ -101,9 +149,18 @@ async function loadEda(asset) {
       y: { ticks: { color: "#8792a6" }, grid: { color: "rgba(246,243,236,0.05)" } },
     }
   };
-  if (priceChart) { priceChart.data = data; priceChart.update(); }
-  else { priceChart = new Chart(ctx, { type: "line", data, options: opts }); }
+  if (priceChart) { priceChart.data = chartData; priceChart.update(); }
+  else { priceChart = new Chart(ctx, { type: "line", data: chartData, options: opts }); }
 }
+
+document.querySelectorAll(".view-toggle-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".view-toggle-btn").forEach(b => { b.style.background = "var(--ink-card)"; b.style.color = "var(--white)"; b.classList.remove("active"); });
+    btn.style.background = "var(--gold)"; btn.style.color = "var(--ink)"; btn.classList.add("active");
+    currentView = btn.dataset.view;
+    loadEda();
+  });
+});
 
 async function loadGrowth() {
   const res = await fetch("/api/growth");
@@ -113,11 +170,7 @@ async function loadGrowth() {
     type: "bar",
     data: {
       labels: rows.map(r => r.label),
-      datasets: [{
-        data: rows.map(r => r.growth_pct),
-        backgroundColor: rows.map(r => r.growth_pct >= 0 ? "#34a874" : "#c1503f"),
-        borderRadius: 4,
-      }]
+      datasets: [{ data: rows.map(r => r.growth_pct), backgroundColor: rows.map(r => r.growth_pct >= 0 ? "#34a874" : "#c1503f"), borderRadius: 4 }]
     },
     options: {
       indexAxis: "y",
@@ -146,9 +199,49 @@ async function loadCorrelation() {
   table.innerHTML = "<thead>" + head + "</thead><tbody>" + body + "</tbody>";
 }
 
-document.getElementById("assetSelect").addEventListener("change", (e) => loadEda(e.target.value));
-loadEda("S&P_500");
+async function loadCompare() {
+  const checked = Array.from(document.querySelectorAll(".compare-checkbox:checked")).map(c => c.value).slice(0, 4);
+  if (!checked.length) return;
+  const { start, end } = currentRange();
+  const res = await fetch(`/api/compare?assets=${checked.join(",")}&start=${start}&end=${end}`);
+  const d = await res.json();
+  const palette = ["#d9a441", "#34a874", "#c1503f", "#8792a6"];
+  const ctx = document.getElementById("compareChart");
+  const data = {
+    labels: d.dates,
+    datasets: d.series.map((s, i) => ({
+      label: s.label, data: s.values, borderColor: palette[i % palette.length],
+      pointRadius: 0, borderWidth: 2, fill: false, tension: 0.15,
+    }))
+  };
+  const opts = {
+    responsive: true,
+    plugins: { legend: { display: true, labels: { color: "#f3f1ea", font: { family: "IBM Plex Mono", size: 11 } } } },
+    scales: {
+      x: { ticks: { color: "#8792a6", maxTicksLimit: 8 }, grid: { color: "rgba(246,243,236,0.05)" } },
+      y: { ticks: { color: "#8792a6" }, grid: { color: "rgba(246,243,236,0.05)" }, title: { display: true, text: "Normalized (start = 100)", color: "#8792a6" } },
+    }
+  };
+  if (compareChart) { compareChart.data = data; compareChart.update(); }
+  else { compareChart = new Chart(ctx, { type: "line", data, options: opts }); }
+}
+
+document.getElementById("assetSelect").addEventListener("change", loadEda);
+document.getElementById("dateStart").addEventListener("change", () => { loadEda(); loadCompare(); });
+document.getElementById("dateEnd").addEventListener("change", () => { loadEda(); loadCompare(); });
+document.getElementById("resetRangeBtn").addEventListener("click", () => {
+  document.getElementById("dateStart").value = "{{ date_min }}";
+  document.getElementById("dateEnd").value = "{{ date_max }}";
+  loadEda(); loadCompare();
+});
+document.querySelectorAll(".compare-checkbox").forEach(cb => cb.addEventListener("change", loadCompare));
+document.getElementById("exportBtn").addEventListener("click", () => {
+  window.location.href = `/api/export?asset=${encodeURIComponent(currentAsset())}`;
+});
+
+loadEda();
 loadGrowth();
 loadCorrelation();
+loadCompare();
 </script>
 {% endblock %}

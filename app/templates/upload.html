@@ -1,0 +1,296 @@
+{% extends "base.html" %}
+{% block title %}Upload Data — MarketPulse{% endblock %}
+{% block head %}
+<script src="{{ url_for('static', filename='js/vendor/chart.umd.js') }}"></script>
+{% endblock %}
+{% block content %}
+
+<section class="hero" style="padding-bottom:10px;">
+  <div class="wrap">
+    <div class="eyebrow">Bring your own data</div>
+    <h1>Upload &amp; analyze<br>any dataset</h1>
+    <p class="lede">Drop in any CSV with numeric columns — pricing data, sales figures,
+      sensor readings, whatever you've got. MarketPulse cleans it, profiles it,
+      charts it, and trains a quick predictive model on the column you choose.</p>
+  </div>
+</section>
+
+<section style="padding-top:0;">
+  <div class="wrap">
+    <div class="card" id="dropzone" style="border: 2px dashed var(--hair); text-align:center; padding: 46px 24px; cursor:pointer;">
+      <div class="mono" style="font-size:14px; color:var(--slate);" id="dropzoneText">
+        Drag &amp; drop a .csv or .tsv file here, or click to browse
+      </div>
+      <input type="file" id="fileInput" accept=".csv,.tsv" style="display:none;">
+      <div style="margin-top:16px;">
+        <button class="btn btn-primary" id="browseBtn" type="button">Choose file</button>
+      </div>
+      <p style="font-size:12.5px; margin-top:14px; color:var(--slate);">Max 10 MB · processed in memory, nothing is permanently stored</p>
+    </div>
+    <div id="uploadError" style="display:none; color:var(--rust); margin-top:14px; font-size:14px;"></div>
+  </div>
+</section>
+
+<div id="resultsArea" style="display:none;">
+
+<section class="section-alt">
+  <div class="wrap">
+    <div class="eyebrow">Profile</div>
+    <h2 id="fileNameHeading">Your dataset</h2>
+    <div class="stat-row" id="profileStats">
+      <div class="stat-card"><div class="label">Rows</div><div class="value mono" id="p-rows">—</div></div>
+      <div class="stat-card"><div class="label">Columns</div><div class="value mono" id="p-cols">—</div></div>
+      <div class="stat-card"><div class="label">Date range</div><div class="value mono" id="p-dates" style="font-size:1rem;">—</div></div>
+      <div class="stat-card"><div class="label">Numeric columns</div><div class="value mono" id="p-numeric">—</div></div>
+    </div>
+    <div id="profileNotes" class="card" style="margin-top:18px; font-size:13.5px;"></div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="eyebrow">Explore</div>
+    <h2>Column explorer</h2>
+    <div class="control-bar">
+      <select id="customColumnSelect"></select>
+    </div>
+    <div class="stat-row" id="customStatRow">
+      <div class="stat-card"><div class="label">Change</div><div class="value mono" id="c-growth">…</div></div>
+      <div class="stat-card"><div class="label">Max</div><div class="value mono" id="c-max">…</div></div>
+      <div class="stat-card"><div class="label">Min</div><div class="value mono" id="c-min">…</div></div>
+      <div class="stat-card"><div class="label">Volatility</div><div class="value mono" id="c-vol">…</div></div>
+    </div>
+    <div class="chart-card" style="margin-top:22px;">
+      <canvas id="customChart" height="90"></canvas>
+    </div>
+    <div style="margin-top:14px;">
+      <button class="btn btn-ghost" id="exportCsvBtn">Download cleaned CSV ↓</button>
+    </div>
+  </div>
+</section>
+
+<section class="section-alt">
+  <div class="wrap">
+    <div class="eyebrow">Cross-column view</div>
+    <h2>Growth &amp; correlation</h2>
+    <div class="grid-2" style="margin-top:22px;">
+      <div class="chart-card">
+        <h3 style="font-size:14px; color:var(--slate); margin-bottom:14px;">Change from first to last row</h3>
+        <canvas id="customGrowthChart" height="140"></canvas>
+      </div>
+      <div class="chart-card corr-scroll">
+        <h3 style="font-size:14px; color:var(--slate); margin-bottom:14px;">Correlation matrix</h3>
+        <table class="corr-table" id="customCorrTable"><tbody><tr><td>—</td></tr></tbody></table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="eyebrow">Predict</div>
+    <h2>Quick predictive model</h2>
+    <p class="lede">Trains a lag/rolling-average regressor on your chosen column, on the fly, and predicts the next row's value.</p>
+    <div class="predict-panel" style="margin-top:24px;">
+      <div class="card">
+        <h3>Run a prediction</h3>
+        <select id="predictColumnSelect" style="width:100%; margin-top:14px;"></select>
+        <button class="btn btn-primary" id="customPredictBtn" style="width:100%; margin-top:14px; justify-content:center;">Predict next value →</button>
+        <div id="predictError" style="display:none; color:var(--rust); font-size:13px; margin-top:10px;"></div>
+        <p class="disclaimer">Trained fresh on whatever you uploaded — treat as a rough statistical estimate, not a validated model.</p>
+      </div>
+      <div class="card result-hero" id="customResultCard" style="display:none;">
+        <h2 style="margin-top:4px;" id="customPredictLabel">—</h2>
+        <div class="predicted mono" id="customPredictedValue">—</div>
+        <div style="margin-top:10px;">
+          <span class="mono" id="customDeltaText" style="font-size:14px; color:#8792a6;">—</span>
+        </div>
+        <div class="stat-row" style="margin-top:26px;">
+          <div class="stat-card"><div class="label">Current value</div><div class="value mono" id="customCurrent">—</div></div>
+          <div class="stat-card"><div class="label">95% range</div><div class="value mono" id="customRange" style="font-size:1.05rem;">—</div></div>
+          <div class="stat-card"><div class="label">Model used</div><div class="value mono" id="customModel" style="font-size:1.05rem;">—</div></div>
+          <div class="stat-card"><div class="label">Test R²</div><div class="value mono" id="customR2">—</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section-alt">
+  <div class="wrap">
+    <div class="eyebrow">Report</div>
+    <h2>Download your report</h2>
+    <p class="lede">A PDF summary of this dataset — profile, growth leaderboard, and notes on what the pipeline did to your data.</p>
+    <button class="btn btn-primary" id="downloadReportBtn" style="margin-top:18px;">Download PDF report ↓</button>
+  </div>
+</section>
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+let datasetId = null, customChart, customGrowthChart;
+
+const dropzone = document.getElementById("dropzone");
+const fileInput = document.getElementById("fileInput");
+
+document.getElementById("browseBtn").addEventListener("click", () => fileInput.click());
+dropzone.addEventListener("click", (e) => { if (e.target.id !== "browseBtn") fileInput.click(); });
+fileInput.addEventListener("change", () => { if (fileInput.files[0]) handleUpload(fileInput.files[0]); });
+
+["dragover", "dragleave", "drop"].forEach(evt => {
+  dropzone.addEventListener(evt, (e) => { e.preventDefault(); e.stopPropagation(); });
+});
+dropzone.addEventListener("dragover", () => dropzone.style.borderColor = "#d9a441");
+dropzone.addEventListener("dragleave", () => dropzone.style.borderColor = "");
+dropzone.addEventListener("drop", (e) => {
+  dropzone.style.borderColor = "";
+  const f = e.dataTransfer.files[0];
+  if (f) handleUpload(f);
+});
+
+function showError(msg) {
+  const el = document.getElementById("uploadError");
+  el.style.display = "block";
+  el.textContent = msg;
+}
+
+async function handleUpload(file) {
+  document.getElementById("uploadError").style.display = "none";
+  document.getElementById("dropzoneText").textContent = "Uploading " + file.name + "…";
+
+  const form = new FormData();
+  form.append("file", file);
+
+  try {
+    const res = await fetch("/api/upload", { method: "POST", body: form });
+    const data = await res.json();
+    if (!res.ok) { showError(data.error || "Upload failed."); resetDropzone(); return; }
+    onUploadSuccess(data);
+  } catch (e) {
+    showError("Something went wrong uploading that file.");
+    resetDropzone();
+  }
+}
+
+function resetDropzone() {
+  document.getElementById("dropzoneText").textContent = "Drag & drop a .csv or .tsv file here, or click to browse";
+}
+
+function onUploadSuccess(data) {
+  datasetId = data.dataset_id;
+  resetDropzone();
+  document.getElementById("resultsArea").style.display = "block";
+  document.getElementById("fileNameHeading").textContent = data.filename;
+  document.getElementById("p-rows").textContent = data.rows.toLocaleString();
+  document.getElementById("p-cols").textContent = data.columns;
+  document.getElementById("p-dates").textContent = data.date_column ? (data.date_start + " → " + data.date_end) : "No date column detected";
+  document.getElementById("p-numeric").textContent = data.numeric_columns.length;
+
+  let notes = "";
+  if (data.converted_from_text.length) notes += `<p>Auto-converted from text to numbers: <span class="mono">${data.converted_from_text.join(", ")}</span></p>`;
+  if (data.filled_columns.length) notes += `<p>Small gaps filled with column median: <span class="mono">${data.filled_columns.join(", ")}</span></p>`;
+  if (data.high_missing_columns.length) notes += `<p>Left untouched (too many missing values): <span class="mono">${data.high_missing_columns.join(", ")}</span></p>`;
+  document.getElementById("profileNotes").innerHTML = notes || "<p>No cleaning was necessary — your data was already tidy.</p>";
+
+  const colSelect = document.getElementById("customColumnSelect");
+  const predSelect = document.getElementById("predictColumnSelect");
+  colSelect.innerHTML = data.numeric_columns.map(c => `<option value="${c}">${c}</option>`).join("");
+  predSelect.innerHTML = data.numeric_columns.map(c => `<option value="${c}">${c}</option>`).join("");
+
+  colSelect.onchange = () => loadCustomEda(colSelect.value);
+  loadCustomEda(data.numeric_columns[0]);
+  loadCustomGrowth();
+  loadCustomCorrelation();
+
+  document.getElementById("resultsArea").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+async function loadCustomEda(column) {
+  const res = await fetch(`/api/custom/eda?dataset_id=${datasetId}&column=${encodeURIComponent(column)}`);
+  const d = await res.json();
+  document.getElementById("c-growth").textContent = d.stats.growth_pct != null ? ((d.stats.growth_pct >= 0 ? "+" : "") + d.stats.growth_pct + "%") : "n/a";
+  document.getElementById("c-max").textContent = d.stats.max;
+  document.getElementById("c-min").textContent = d.stats.min;
+  document.getElementById("c-vol").textContent = d.stats.volatility_daily_pct != null ? d.stats.volatility_daily_pct + "%" : "n/a";
+
+  const ctx = document.getElementById("customChart");
+  const chartData = {
+    labels: d.dates,
+    datasets: [{ label: column, data: d.prices, borderColor: "#d9a441", backgroundColor: "rgba(217,164,65,0.08)", pointRadius: 0, borderWidth: 2, fill: true, tension: 0.15 }]
+  };
+  const opts = {
+    responsive: true, plugins: { legend: { display: false } },
+    scales: {
+      x: { ticks: { color: "#8792a6", maxTicksLimit: 8 }, grid: { color: "rgba(246,243,236,0.05)" } },
+      y: { ticks: { color: "#8792a6" }, grid: { color: "rgba(246,243,236,0.05)" } },
+    }
+  };
+  if (customChart) { customChart.data = chartData; customChart.update(); }
+  else { customChart = new Chart(ctx, { type: "line", data: chartData, options: opts }); }
+}
+
+async function loadCustomGrowth() {
+  const res = await fetch(`/api/custom/growth?dataset_id=${datasetId}`);
+  const rows = await res.json();
+  const ctx = document.getElementById("customGrowthChart");
+  const data = {
+    labels: rows.map(r => r.label),
+    datasets: [{ data: rows.map(r => r.growth_pct), backgroundColor: rows.map(r => r.growth_pct >= 0 ? "#34a874" : "#c1503f"), borderRadius: 4 }]
+  };
+  const opts = {
+    indexAxis: "y", plugins: { legend: { display: false } },
+    scales: {
+      x: { ticks: { color: "#8792a6", callback: v => v + "%" }, grid: { color: "rgba(246,243,236,0.05)" } },
+      y: { ticks: { color: "#f3f1ea" }, grid: { display: false } },
+    }
+  };
+  if (customGrowthChart) { customGrowthChart.destroy(); }
+  customGrowthChart = new Chart(ctx, { type: "bar", data, options: opts });
+}
+
+async function loadCustomCorrelation() {
+  const res = await fetch(`/api/custom/correlation?dataset_id=${datasetId}`);
+  const d = await res.json();
+  const table = document.getElementById("customCorrTable");
+  let head = "<tr><th></th>" + d.labels.map(l => `<th>${l}</th>`).join("") + "</tr>";
+  let body = d.matrix.map((row, i) => {
+    const cells = row.map(v => {
+      const alpha = Math.abs(v);
+      const color = v >= 0 ? `rgba(217,164,65,${alpha})` : `rgba(193,80,63,${alpha})`;
+      return `<td style="background:${color}22; color:${alpha>0.55 ? '#f3f1ea' : '#8792a6'}">${v.toFixed(2)}</td>`;
+    }).join("");
+    return `<tr><td class="rowhead">${d.labels[i]}</td>${cells}</tr>`;
+  }).join("");
+  table.innerHTML = "<thead>" + head + "</thead><tbody>" + body + "</tbody>";
+}
+
+document.getElementById("customPredictBtn").addEventListener("click", async () => {
+  const column = document.getElementById("predictColumnSelect").value;
+  const errEl = document.getElementById("predictError");
+  errEl.style.display = "none";
+  const res = await fetch(`/api/custom/predict?dataset_id=${datasetId}&column=${encodeURIComponent(column)}`);
+  const d = await res.json();
+  if (!res.ok) { errEl.style.display = "block"; errEl.textContent = d.error; document.getElementById("customResultCard").style.display = "none"; return; }
+
+  document.getElementById("customResultCard").style.display = "block";
+  document.getElementById("customPredictLabel").textContent = column + " — next value";
+  document.getElementById("customPredictedValue").textContent = d.predicted_next_value.toLocaleString();
+  document.getElementById("customDeltaText").textContent = "Δ vs current: " + (d.delta_pct >= 0 ? "+" : "") + d.delta_pct + "%";
+  document.getElementById("customCurrent").textContent = d.current_value.toLocaleString();
+  document.getElementById("customRange").textContent = d.confidence_low.toLocaleString() + " – " + d.confidence_high.toLocaleString();
+  document.getElementById("customModel").textContent = d.model_used;
+  document.getElementById("customR2").textContent = d.r2;
+});
+
+document.getElementById("exportCsvBtn").addEventListener("click", () => {
+  if (datasetId) window.location.href = `/api/custom/export?dataset_id=${datasetId}`;
+});
+
+document.getElementById("downloadReportBtn").addEventListener("click", () => {
+  if (datasetId) window.location.href = `/api/custom/report/pdf?dataset_id=${datasetId}`;
+});
+</script>
+{% endblock %}
